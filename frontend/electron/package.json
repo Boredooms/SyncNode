@@ -1,6 +1,6 @@
 {
   "name": "syncnode-electron",
-  "version": "1.0.0",
+  "version": "1.0.26",
   "description": "SyncNode — Think locally. Act intelligently.",
   "main": "out/main/main.js",
   "author": {
