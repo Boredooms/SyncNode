@@ -48,6 +48,16 @@ def main() -> None:
     dotenv_vals = _load_dotenv(dotenv_path)
     env.update(dotenv_vals)
 
+    # ── Offline mode for HuggingFace Hub ────────────────────────────────────
+    # all-MiniLM-L6-v2 is already downloaded locally. Setting HF_HUB_OFFLINE=1
+    # prevents sentence-transformers from trying to check HF Hub on every load
+    # (which causes ~90s of retry backoff when there is no internet).
+    env.setdefault("HF_HUB_OFFLINE", "1")
+    env.setdefault("TRANSFORMERS_OFFLINE", "1")
+    env.setdefault("HF_DATASETS_OFFLINE", "1")
+    # Suppress the symlink warning on Windows (non-admin mode)
+    env.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+
     # ── Ollama / CUDA stability fixes ─────────────────────────────────────────
     # These fix the "llama-server GPU discovery watchdog timed out" error on
     # Windows single-GPU systems (RTX 2050 + Intel iGPU coexisting).

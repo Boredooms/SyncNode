@@ -1316,6 +1316,50 @@ class SyncNodeOrchestrator:
             # already written it to disk. When the doc was already created with
             # the same content, uia_type would type it again → duplicate paragraph.
             # We suppress injection for uia_type when the orchestrator already
+            # Auto-launch Word/Excel/PowerPoint if the target window doesn't exist yet.
+            # This handles the case where the planner collapses launch+type into
+            # a single uia_type step without a prior launch_app step.
+            if step.action == "computer.uia_type":
+                window_title = str(inputs.get("window_title", "")).strip()
+                if window_title:
+                    import time as _time
+                    try:
+                        import uiautomation as _auto
+                        # Quick check — does the window exist?
+                        found = False
+                        import re as _re2
+                        search_title = _re2.sub(r'\.(docx?|xlsx?|pptx?)$', '', window_title, flags=_re2.IGNORECASE).strip()
+                        for w in _auto.GetRootControl().GetChildren():
+                            wname = (w.Name or "").lower()
+                            if search_title.lower() in wname or window_title.lower() in wname:
+                                found = True
+                                break
+                        if not found:
+                            # Window missing — auto-launch the right app with the artifact
+                            _exe_map = {"word": "winword", "excel": "excel", "powerpoint": "powerpnt",
+                                        ".docx": "winword", ".xlsx": "excel", ".pptx": "powerpnt"}
+                            wt_low = window_title.lower()
+                            exe = next((v for k, v in _exe_map.items() if k in wt_low), "winword")
+                            # Find the artifact path
+                            _art_map = {"winword": ["doc_path", "word_path"],
+                                        "excel": ["excel_path"], "powerpnt": ["powerpoint_path"]}
+                            art_path = None
+                            for ak in _art_map.get(exe, ["doc_path", "word_path"]):
+                                art_path = self._artifacts.get(ak)
+                                if art_path:
+                                    break
+                            if art_path and Path(art_path).exists():
+                                import subprocess as _sp
+                                _ALLOWED = {"winword": "winword.exe", "excel": "excel.exe", "powerpnt": "powerpnt.exe"}
+                                from syncnode_backend.computer.tools import _resolve_executable_path
+                                resolved_exe = _resolve_executable_path(_ALLOWED.get(exe, "winword.exe"))
+                                logger.info("[FLOW] uia_type: auto-launching %s with %s before typing",
+                                            resolved_exe, art_path)
+                                _sp.Popen([resolved_exe, str(art_path)], shell=False)
+                                _time.sleep(3.5)  # give Office time to open and focus
+                    except Exception as _launch_exc:
+                        logger.debug("[FLOW] uia_type auto-launch check failed: %s", _launch_exc)
+
             # wrote the content to the .docx (doc_path is set AND file exists).
             if step.action == "computer.uia_type":
                 doc_already_written = bool(
