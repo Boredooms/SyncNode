@@ -101,3 +101,9 @@ build/backend/
 *.tmp
 *.temp
 ~$*
+
+# --- Stray temp/scratch files ---
+electron.vite.config.*.mjs
+hello_world.py
+_builder.log
+Untitled blend*
