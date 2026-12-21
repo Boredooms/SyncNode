@@ -298,6 +298,11 @@ async def _ingest_to_chroma(
     )
 
     # Embed chunks with local SentenceTransformer
+    # Set offline BEFORE importing so HF Hub is never contacted
+    import os as _os
+    _os.environ["HF_HUB_OFFLINE"] = "1"
+    _os.environ["TRANSFORMERS_OFFLINE"] = "1"
+    _os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
     from sentence_transformers import SentenceTransformer
     model = SentenceTransformer(settings.syncnode_embedding_model)
 
